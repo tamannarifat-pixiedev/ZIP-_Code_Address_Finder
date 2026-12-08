@@ -58,9 +58,64 @@ function initMap(lat, lon) {
 function copy(text, btn) {
   navigator.clipboard.writeText(text).then(() => { const o = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => btn.textContent = o, 1200); });
 }
+// Browser-side lookup: your browser (not Render's server) calls Nominatim/Photon,
+// so Render's blocked IPs don't matter. Server /api/lookup is only a fallback.
+async function browserLookup(zip) {
+  const places = [], seen = new Set();
+  const add = (p) => {
+    if (!p || !p.street || !p.lat || !p.lon) return;
+    const full = (p.street + ', ' + p.city + ', ' + p.state + ' ' + p.postcode).replace(/,\s*,/g, ',').replace(/\s+/g, ' ').trim();
+    const key = full.toLowerCase(); if (seen.has(key)) return; seen.add(key);
+    places.push({ name: p.name || p.street, street: p.street, city: p.city, state: p.state, postcode: p.postcode, address: full, phone: p.phone || '', lat: p.lat, lon: p.lon, type: p.type || '' });
+  };
+  // City/state from Zippopotam - always use this, ignore a wrong City input (e.g. typing a state name)
+  let cityName = '', stateAbbr = '', zipLat = null, zipLon = null;
+  try {
+    const z = await (await fetch('https://api.zippopotam.us/us/' + zip)).json();
+    const p = (z.places && z.places[0]) || {};
+    cityName = p['place name'] || ''; stateAbbr = p['state abbreviation'] || '';
+    zipLat = parseFloat(p.latitude); zipLon = parseFloat(p.longitude);
+  } catch (e) {}
+  if (!cityName) return { city: '', state: '', places };
+  // Nominatim: category searches in the real city, strict exact-ZIP filter
+  const terms = ['restaurant', 'cafe', 'pharmacy', 'school', 'bank', 'hotel', 'supermarket', 'gas station', 'church', 'library', 'hospital', 'store'];
+  for (const term of terms) {
+    try {
+      const q = new URLSearchParams({ q: term + ' in ' + cityName + ', ' + stateAbbr, format: 'jsonv2', extratags: '1', addressdetails: '1', limit: '50' });
+      const raw = await (await fetch('https://nominatim.openstreetmap.org/search?' + q.toString())).json();
+      for (const r of raw) {
+        const a = r.address || {};
+        if (a.postcode !== zip || !a.house_number) continue;
+        const tags = r.extratags || {};
+        add({ name: r.name || '', street: [a.house_number, a.road].filter(Boolean).join(' '), city: a.city || a.town || cityName, state: a.state_code || a.state || stateAbbr, postcode: zip, phone: tags.phone || tags['contact:phone'] || '', lat: parseFloat(r.lat), lon: parseFloat(r.lon), type: r.type || '' });
+      }
+    } catch (e) {}
+    if (places.length >= 12) break;
+  }
+  // Photon fallback if Nominatim gave almost nothing - bbox from Zippopotam lat/lon
+  if (places.length < 3 && zipLat && zipLon) {
+    try {
+      {
+        const bb = (zipLon - 0.08) + ',' + (zipLat - 0.06) + ',' + (zipLon + 0.08) + ',' + (zipLat + 0.06);
+        for (const term of ['restaurant', 'cafe', 'pharmacy', 'school', 'bank', 'hotel', 'supermarket', 'church', 'library']) {
+          try {
+            const raw = await (await fetch('https://photon.komoot.io/api/?q=' + encodeURIComponent(term) + '&bbox=' + bb + '&limit=20')).json();
+            for (const f of (raw.features || [])) {
+              const p = f.properties || {}; const coords = f.geometry?.coordinates || [];
+              if (!p.housenumber || !p.street || p.postcode !== zip) continue;
+              add({ name: p.name || '', street: p.housenumber + ' ' + p.street, city: p.city || cityName, state: p.state || stateAbbr, postcode: zip, phone: '', lat: coords[1], lon: coords[0], type: p.osm_value || '' });
+            }
+          } catch (e) {}
+          if (places.length >= 12) break;
+        }
+      }
+    } catch (e) {}
+  }
+  places.sort((x, y) => (y.phone ? 1 : 0) - (x.phone ? 1 : 0));
+  return { city: cityName, state: stateAbbr, places, count: places.length, withPhone: places.filter(p => p.phone).length };
+}
 async function search() {
   const zip = document.getElementById('zip').value.trim();
-  const city = document.getElementById('city').value.trim();
   const status = document.getElementById('status');
   const list = document.getElementById('list');
   if (!/^\d{5}$/.test(zip)) { status.textContent = 'ZIP code must be 5 digits'; return; }
@@ -68,9 +123,13 @@ async function search() {
   status.textContent = 'Searching...';
   list.innerHTML = '';
   try {
-    const res = await fetch('/api/lookup?zip=' + zip + '&city=' + encodeURIComponent(city));
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Lookup failed');
+    let data = await browserLookup(zip);
+    if (!data.places.length) {
+      // Server fallback (Render) - useful if the browser lookup is blocked
+      const res = await fetch('/api/lookup?zip=' + zip);
+      if (res.ok) { const d = await res.json(); if (d.places && d.places.length) data = d; }
+    }
+    if (!data || typeof data.count !== 'number') throw new Error('Lookup failed');
     status.textContent = data.count + ' addresses found in ' + (data.city || '') + ', ' + (data.state || '') + ' ' + zip + ' — ' + data.withPhone + ' with phone';
     if (!data.places.length) { status.textContent += ' — kono public place pawa jayni, Google Maps link e dekho.'; return; }
     const first = data.places[0];
