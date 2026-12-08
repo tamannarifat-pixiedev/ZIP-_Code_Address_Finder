@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZIP Code Address Finder</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f6f7fb; color: #1a1a2e; }
+header { background: #6d28d9; color: #fff; padding: 18px 20px; }
+header h1 { margin: 0; font-size: 22px; }
+header p { margin: 4px 0 0; opacity: .9; font-size: 14px; }
+.search { display: flex; gap: 10px; flex-wrap: wrap; padding: 16px 20px; background: #fff; border-bottom: 1px solid #e5e7eb; }
+.search input { padding: 12px; font-size: 16px; border: 1px solid #d1d5db; border-radius: 8px; }
+.search input.zip { width: 160px; }
+.search input.city { flex: 1; min-width: 160px; }
+.search button { padding: 12px 22px; font-size: 16px; background: #6d28d9; color: #fff; border: 0; border-radius: 8px; cursor: pointer; }
+.query { padding: 10px 20px; color: #555; font-size: 14px; }
+.grid { display: grid; grid-template-columns: 1.65fr 1fr; gap: 16px; padding: 0 20px 20px; }
+#map { height: 560px; border-radius: 12px; border: 1px solid #e5e7eb; background: #e5e7eb; }
+.list { display: flex; flex-direction: column; gap: 12px; }
+.card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; }
+.card h3 { margin: 0 0 4px; font-size: 16px; }
+.card .addr { color: #374151; font-size: 14px; }
+.card .phone { color: #065f46; font-weight: 600; margin-top: 6px; font-size: 14px; }
+.card .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.card button { padding: 8px 12px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-size: 13px; }
+.card button.green { background: #059669; color: #fff; border-color: #059669; }
+.status { padding: 12px 20px; color: #555; }
+a.maps { color: #6d28d9; }
+@media (max-width: 980px) { .grid { grid-template-columns: 1fr; } #map { height: 360px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>ZIP Address Generator</h1>
+  <p>ZIP code dile real public address + phone number dibe — side by side map er sathe.</p>
+</header>
+<div class="search">
+  <input class="zip" id="zip" placeholder="ZIP code" value="28081" maxlength="5" inputmode="numeric">
+  <input class="city" id="city" placeholder="City (optional)">
+  <button id="go">Search Maps</button>
+</div>
+<div class="query" id="query">Maps query: 28081 homes</div>
+<div class="status" id="status"></div>
+<div class="grid">
+  <div id="map"></div>
+  <div class="list" id="list"></div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+let map, markers = [];
+function initMap(lat, lon) {
+  if (!map) { map = L.map('map').setView([lat, lon], 13); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map); }
+  else map.setView([lat, lon], 13);
+}
+function copy(text, btn) {
+  navigator.clipboard.writeText(text).then(() => { const o = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => btn.textContent = o, 1200); });
+}
+async function search() {
+  const zip = document.getElementById('zip').value.trim();
+  const city = document.getElementById('city').value.trim();
+  const status = document.getElementById('status');
+  const list = document.getElementById('list');
+  if (!/^\d{5}$/.test(zip)) { status.textContent = 'ZIP code must be 5 digits'; return; }
+  document.getElementById('query').innerHTML = 'Maps query: ' + zip + ' homes &nbsp;·&nbsp; <a class="maps" target="_blank" href="https://www.google.com/maps/search/' + encodeURIComponent(zip + ' homes') + '">Open in Google Maps</a>';
+  status.textContent = 'Searching...';
+  list.innerHTML = '';
+  try {
+    const res = await fetch('/api/lookup?zip=' + zip + '&city=' + encodeURIComponent(city));
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Lookup failed');
+    status.textContent = data.count + ' addresses found in ' + (data.city || '') + ', ' + (data.state || '') + ' ' + zip + ' — ' + data.withPhone + ' with phone';
+    if (!data.places.length) { status.textContent += ' — kono public place pawa jayni, Google Maps link e dekho.'; return; }
+    const first = data.places[0];
+    initMap(first.lat, first.lon);
+    markers.forEach(m => m.remove()); markers = [];
+    const bounds = [];
+    data.places.forEach((p, i) => {
+      const m = L.marker([p.lat, p.lon]).addTo(map).bindPopup('<b>' + p.name + '</b><br>' + p.address + (p.phone ? '<br>' + p.phone : ''));
+      markers.push(m); bounds.push([p.lat, p.lon]);
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = '<h3>' + (i + 1) + '. ' + p.name + '</h3><div class="addr">' + p.address + '</div>' + (p.phone ? '<div class="phone">📞 ' + p.phone + '</div>' : '<div class="addr">Phone public data te pawa jayni — map list e dekho.</div>');
+      const btns = document.createElement('div'); btns.className = 'btns';
+      const b1 = document.createElement('button'); b1.textContent = 'Copy address'; b1.onclick = () => copy(p.address, b1);
+      btns.appendChild(b1);
+      if (p.phone) {
+        const b2 = document.createElement('button'); b2.textContent = 'Copy phone'; b2.className = 'green'; b2.onclick = () => copy(p.phone, b2);
+        const b3 = document.createElement('button'); b3.textContent = 'Copy address + phone'; b3.onclick = () => copy(p.address + ' | ' + p.phone, b3);
+        btns.appendChild(b2); btns.appendChild(b3);
+      }
+      card.appendChild(btns);
+      list.appendChild(card);
+    });
+    map.fitBounds(bounds, { padding: [20, 20] });
+  } catch (e) {
+    status.textContent = 'Network e problem holo, address ana gelo na. Abar try koro.';
+  }
+}
+document.getElementById('go').onclick = search;
+document.getElementById('zip').addEventListener('keydown', e => { if (e.key === 'Enter') search(); });
+search();
+</script>
+</body>
+</html>
