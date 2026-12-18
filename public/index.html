@@ -75,6 +75,8 @@ a.maps { color: #6d28d9; }
     <option value="br">🇧🇷 Brazil</option>
     <option value="mx">🇲🇽 Mexico</option>
     <option value="za">🇿🇦 South Africa</option>
+    <option value="ph">🇵🇭 Philippines</option>
+    <option value="my">🇲🇾 Malaysia</option>
   </select>
   <input class="zip" id="zip" placeholder="ZIP code" value="28081" maxlength="8">
   <input class="city" id="city" placeholder="City (optional)">
@@ -204,6 +206,16 @@ const COUNTRIES = {
   za: { name: 'South Africa', placeholder: 'Postal code (4 digit)', zips: [
     ['8001','Cape Town'],['2001','Johannesburg'],['4001','Durban'],['0002','Pretoria'],
     ['6001','Gqeberha'],['9301','Bloemfontein'],['1201','Mbombela'],['0700','Polokwane']
+  ]},
+  ph: { name: 'Philippines', placeholder: 'ZIP code (4 digit)', zips: [
+    ['1000','Manila'],['1100','Quezon City'],['1200','Makati'],['1605','Pasig'],
+    ['1630','Taguig'],['6000','Cebu City'],['8000','Davao City'],['2000','San Fernando, Pampanga'],
+    ['2600','Baguio'],['9000','Cagayan de Oro'],['5000','Iloilo City'],['6100','Bacolod']
+  ]},
+  my: { name: 'Malaysia', placeholder: 'Poskod (5 digit)', zips: [
+    ['50000','Kuala Lumpur'],['10000','George Town, Penang'],['80000','Johor Bahru'],
+    ['40100','Shah Alam'],['30000','Ipoh'],['75000','Melaka'],
+    ['88000','Kota Kinabalu'],['93000','Kuching']
   ]}
 };
 let map, markers = [];
