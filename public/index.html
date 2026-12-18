@@ -61,6 +61,20 @@ a.maps { color: #6d28d9; }
     <option value="gb">🇬🇧 United Kingdom</option>
     <option value="ca">🇨🇦 Canada</option>
     <option value="au">🇦🇺 Australia</option>
+    <option value="de">🇩🇪 Germany</option>
+    <option value="fr">🇫🇷 France</option>
+    <option value="es">🇪🇸 Spain</option>
+    <option value="it">🇮🇹 Italy</option>
+    <option value="nl">🇳🇱 Netherlands</option>
+    <option value="ie">🇮🇪 Ireland</option>
+    <option value="nz">🇳🇿 New Zealand</option>
+    <option value="in">🇮🇳 India</option>
+    <option value="pk">🇵🇰 Pakistan</option>
+    <option value="bd">🇧🇩 Bangladesh</option>
+    <option value="jp">🇯🇵 Japan</option>
+    <option value="br">🇧🇷 Brazil</option>
+    <option value="mx">🇲🇽 Mexico</option>
+    <option value="za">🇿🇦 South Africa</option>
   </select>
   <input class="zip" id="zip" placeholder="ZIP code" value="28081" maxlength="8">
   <input class="city" id="city" placeholder="City (optional)">
@@ -127,6 +141,69 @@ const COUNTRIES = {
     ['6000','Perth, WA'],['5000','Adelaide, SA'],['7000','Hobart, TAS'],
     ['2600','Canberra, ACT'],['0800','Darwin, NT'],['4217','Gold Coast, QLD'],
     ['2300','Newcastle, NSW'],['2500','Wollongong, NSW'],['3220','Geelong, VIC']
+  ]},
+  de: { name: 'Germany', placeholder: 'PLZ (5 digit)', zips: [
+    ['10115','Berlin'],['20354','Hamburg'],['80331','Munich'],['50667','Cologne'],
+    ['60311','Frankfurt'],['70173','Stuttgart'],['40213','Düsseldorf'],['04109','Leipzig'],
+    ['01067','Dresden'],['30159','Hannover']
+  ]},
+  fr: { name: 'France', placeholder: 'Code postal (5 digit)', zips: [
+    ['75001','Paris'],['69001','Lyon'],['13001','Marseille'],['31000','Toulouse'],
+    ['06000','Nice'],['44000','Nantes'],['67000','Strasbourg'],['59000','Lille'],
+    ['33000','Bordeaux'],['34000','Montpellier']
+  ]},
+  es: { name: 'Spain', placeholder: 'Código postal (5 digit)', zips: [
+    ['28001','Madrid'],['08001','Barcelona'],['46001','Valencia'],['41001','Seville'],
+    ['48001','Bilbao'],['29001','Málaga'],['50001','Zaragoza'],['07001','Palma'],
+    ['03001','Alicante'],['18001','Granada']
+  ]},
+  it: { name: 'Italy', placeholder: 'CAP (5 digit)', zips: [
+    ['00118','Rome'],['20121','Milan'],['80121','Naples'],['10121','Turin'],
+    ['50121','Florence'],['40121','Bologna'],['16121','Genoa'],['90133','Palermo'],
+    ['70121','Bari'],['95121','Catania']
+  ]},
+  nl: { name: 'Netherlands', placeholder: 'Postcode (e.g. 1011)', zips: [
+    ['1011','Amsterdam'],['3011','Rotterdam'],['2511','The Hague'],['3511','Utrecht'],
+    ['5611','Eindhoven'],['9711','Groningen'],['6211','Maastricht'],['7511','Enschede']
+  ]},
+  ie: { name: 'Ireland', placeholder: 'Eircode area (e.g. D02)', zips: [
+    ['D02','Dublin'],['D01','Dublin'],['T12','Cork'],['H91','Galway'],
+    ['V94','Limerick'],['X91','Waterford'],['R95','Kilkenny'],['A41','Drogheda']
+  ]},
+  nz: { name: 'New Zealand', placeholder: 'Postcode (4 digit)', zips: [
+    ['1010','Auckland'],['6011','Wellington'],['8011','Christchurch'],['9016','Dunedin'],
+    ['3204','Hamilton'],['3110','Tauranga'],['4110','Napier'],['7010','Nelson']
+  ]},
+  in: { name: 'India', placeholder: 'PIN code (6 digit)', zips: [
+    ['110001','New Delhi'],['400001','Mumbai'],['560001','Bengaluru'],['600001','Chennai'],
+    ['700001','Kolkata'],['500001','Hyderabad'],['411001','Pune'],['380001','Ahmedabad'],
+    ['302001','Jaipur'],['226001','Lucknow']
+  ]},
+  pk: { name: 'Pakistan', placeholder: 'Postal code (5 digit)', zips: [
+    ['75500','Karachi'],['54000','Lahore'],['44000','Islamabad'],['46000','Rawalpindi'],
+    ['38000','Faisalabad'],['25000','Peshawar'],['60000','Multan'],['71000','Hyderabad']
+  ]},
+  bd: { name: 'Bangladesh', placeholder: 'Post code (4 digit)', zips: [
+    ['1000','Dhaka'],['1205','Dhaka (New Market)'],['1212','Dhaka (Gulshan)'],
+    ['4000','Chattogram'],['9000','Khulna'],['6000','Rajshahi'],['3100','Sylhet'],
+    ['2200','Mymensingh'],['8200','Barishal'],['5400','Rangpur']
+  ]},
+  jp: { name: 'Japan', placeholder: 'Postal code (e.g. 100-0001)', zips: [
+    ['100-0001','Tokyo'],['530-0001','Osaka'],['600-8001','Kyoto'],['231-0001','Yokohama'],
+    ['460-0001','Nagoya'],['810-0001','Fukuoka'],['060-0001','Sapporo'],['980-0001','Sendai']
+  ]},
+  br: { name: 'Brazil', placeholder: 'CEP (e.g. 01310)', zips: [
+    ['01310','São Paulo'],['20040','Rio de Janeiro'],['30130','Belo Horizonte'],
+    ['40020','Salvador'],['80010','Curitiba'],['90010','Porto Alegre'],
+    ['50010','Recife'],['70040','Brasília']
+  ]},
+  mx: { name: 'Mexico', placeholder: 'Código postal (5 digit)', zips: [
+    ['06600','Mexico City'],['44100','Guadalajara'],['64000','Monterrey'],
+    ['72000','Puebla'],['97000','Mérida'],['22000','Tijuana'],['37000','León'],['58000','Morelia']
+  ]},
+  za: { name: 'South Africa', placeholder: 'Postal code (4 digit)', zips: [
+    ['8001','Cape Town'],['2001','Johannesburg'],['4001','Durban'],['0002','Pretoria'],
+    ['6001','Gqeberha'],['9301','Bloemfontein'],['1201','Mbombela'],['0700','Polokwane']
   ]}
 };
 let map, markers = [];
@@ -175,7 +252,7 @@ async function browserLookup(zip, code) {
   if (!cityName) return { city: '', state: '', places, count: 0, withPhone: 0 };
   const countryName = COUNTRIES[code].name;
   // UK/Canada list codes are districts (SW1A, M5V) - match postcodes starting with them.
-  const pcMatch = pc => code === 'gb' || code === 'ca' ? norm(pc).startsWith(norm(zip)) : norm(pc) === norm(zip);
+  const pcMatch = pc => ['gb','ca','nl','ie','br'].includes(code) ? norm(pc).replace(/-/g,'').startsWith(norm(zip).replace(/-/g,'')) : norm(pc).replace(/-/g,'') === norm(zip).replace(/-/g,'');
   // Nominatim: category searches in the real city, postcode filter
   const terms = ['restaurant', 'cafe', 'pharmacy', 'bank', 'hotel', 'supermarket', 'school', 'store'];
   for (const term of terms) {
@@ -214,7 +291,8 @@ function validZip(zip, code) {
   if (code === 'us') return /^\d{5}$/.test(zip);
   if (code === 'au') return /^\d{4}$/.test(zip);
   if (code === 'ca') return /^[A-Za-z]\d[A-Za-z](\s?\d[A-Za-z]\d)?$/.test(zip);
-  return /^[A-Za-z]{1,2}\d[A-Za-z\d]?(\s?\d[A-Za-z]{2})?$/.test(zip); // gb
+  if (code === 'gb') return /^[A-Za-z]{1,2}\d[A-Za-z\d]?(\s?\d[A-Za-z]{2})?$/.test(zip);
+  return /^[A-Za-z0-9][A-Za-z0-9 -]{2,9}$/.test(zip);
 }
 async function search() {
   const code = $('country').value;
