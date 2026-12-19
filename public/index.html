@@ -218,17 +218,15 @@ let currentCountry = 'us';
 const ALL_COUNTRIES = {};   // code -> name
 const NAME_TO_CODE = {};    // lowercase name -> code
 (function buildCountries() {
-  const dn = new Intl.DisplayNames(['en'], { type: 'region' });
-  const skip = new Set(['EU','UN','UK','QO','XA','XB','ZZ']);
-  for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) {
-    const code = String.fromCharCode(a, b);
-    if (skip.has(code)) continue;
-    let name = '';
-    try { name = dn.of(code); } catch (e) {}
-    if (!name || name === code || name === 'Unknown Region') continue;
-    ALL_COUNTRIES[code.toLowerCase()] = name;
-    NAME_TO_CODE[name.toLowerCase()] = code.toLowerCase();
-  }
+  // Embedded list - do NOT use Intl.DisplayNames: browsers/webviews without it
+  // threw an error here and killed the whole page (country, ZIP search, password).
+  const raw = 'ac:Ascension Island|ad:Andorra|ae:United Arab Emirates|af:Afghanistan|ag:Antigua & Barbuda|ai:Anguilla|al:Albania|am:Armenia|an:Curaçao|ao:Angola|aq:Antarctica|ar:Argentina|as:American Samoa|at:Austria|au:Australia|aw:Aruba|ax:Åland Islands|az:Azerbaijan|ba:Bosnia & Herzegovina|bb:Barbados|bd:Bangladesh|be:Belgium|bf:Burkina Faso|bg:Bulgaria|bh:Bahrain|bi:Burundi|bj:Benin|bl:St. Barthélemy|bm:Bermuda|bn:Brunei|bo:Bolivia|bq:Caribbean Netherlands|br:Brazil|bs:Bahamas|bt:Bhutan|bu:Myanmar (Burma)|bv:Bouvet Island|bw:Botswana|by:Belarus|bz:Belize|ca:Canada|cc:Cocos (Keeling) Islands|cd:Congo - Kinshasa|cf:Central African Republic|cg:Congo - Brazzaville|ch:Switzerland|ci:Côte d’Ivoire|ck:Cook Islands|cl:Chile|cm:Cameroon|cn:China|co:Colombia|cp:Clipperton Island|cq:Sark|cr:Costa Rica|cs:Serbia|cu:Cuba|cv:Cape Verde|cw:Curaçao|cx:Christmas Island|cy:Cyprus|cz:Czechia|dd:Germany|de:Germany|dg:Diego Garcia|dj:Djibouti|dk:Denmark|dm:Dominica|do:Dominican Republic|dy:Benin|dz:Algeria|ea:Ceuta & Melilla|ec:Ecuador|ee:Estonia|eg:Egypt|eh:Western Sahara|er:Eritrea|es:Spain|et:Ethiopia|ez:Eurozone|fi:Finland|fj:Fiji|fk:Falkland Islands|fm:Micronesia|fo:Faroe Islands|fr:France|fx:France|ga:Gabon|gb:United Kingdom|gd:Grenada|ge:Georgia|gf:French Guiana|gg:Guernsey|gh:Ghana|gi:Gibraltar|gl:Greenland|gm:Gambia|gn:Guinea|gp:Guadeloupe|gq:Equatorial Guinea|gr:Greece|gs:South Georgia & South Sandwich Islands|gt:Guatemala|gu:Guam|gw:Guinea-Bissau|gy:Guyana|hk:Hong Kong SAR China|hm:Heard & McDonald Islands|hn:Honduras|hr:Croatia|ht:Haiti|hu:Hungary|hv:Burkina Faso|ic:Canary Islands|id:Indonesia|ie:Ireland|il:Israel|im:Isle of Man|in:India|io:British Indian Ocean Territory|iq:Iraq|ir:Iran|is:Iceland|it:Italy|je:Jersey|jm:Jamaica|jo:Jordan|jp:Japan|ke:Kenya|kg:Kyrgyzstan|kh:Cambodia|ki:Kiribati|km:Comoros|kn:St. Kitts & Nevis|kp:North Korea|kr:South Korea|kw:Kuwait|ky:Cayman Islands|kz:Kazakhstan|la:Laos|lb:Lebanon|lc:St. Lucia|li:Liechtenstein|lk:Sri Lanka|lr:Liberia|ls:Lesotho|lt:Lithuania|lu:Luxembourg|lv:Latvia|ly:Libya|ma:Morocco|mc:Monaco|md:Moldova|me:Montenegro|mf:St. Martin|mg:Madagascar|mh:Marshall Islands|mk:North Macedonia|ml:Mali|mm:Myanmar (Burma)|mn:Mongolia|mo:Macao SAR China|mp:Northern Mariana Islands|mq:Martinique|mr:Mauritania|ms:Montserrat|mt:Malta|mu:Mauritius|mv:Maldives|mw:Malawi|mx:Mexico|my:Malaysia|mz:Mozambique|na:Namibia|nc:New Caledonia|ne:Niger|nf:Norfolk Island|ng:Nigeria|nh:Vanuatu|ni:Nicaragua|nl:Netherlands|no:Norway|np:Nepal|nr:Nauru|nu:Niue|nz:New Zealand|om:Oman|pa:Panama|pe:Peru|pf:French Polynesia|pg:Papua New Guinea|ph:Philippines|pk:Pakistan|pl:Poland|pm:St. Pierre & Miquelon|pn:Pitcairn Islands|pr:Puerto Rico|ps:Palestinian Territories|pt:Portugal|pw:Palau|py:Paraguay|qa:Qatar|re:Réunion|rh:Zimbabwe|ro:Romania|rs:Serbia|ru:Russia|rw:Rwanda|sa:Saudi Arabia|sb:Solomon Islands|sc:Seychelles|sd:Sudan|se:Sweden|sg:Singapore|sh:St. Helena|si:Slovenia|sj:Svalbard & Jan Mayen|sk:Slovakia|sl:Sierra Leone|sm:San Marino|sn:Senegal|so:Somalia|sr:Suriname|ss:South Sudan|st:São Tomé & Príncipe|su:Russia|sv:El Salvador|sx:Sint Maarten|sy:Syria|sz:Eswatini|ta:Tristan da Cunha|tc:Turks & Caicos Islands|td:Chad|tf:French Southern Territories|tg:Togo|th:Thailand|tj:Tajikistan|tk:Tokelau|tl:Timor-Leste|tm:Turkmenistan|tn:Tunisia|to:Tonga|tp:Timor-Leste|tr:Türkiye|tt:Trinidad & Tobago|tv:Tuvalu|tw:Taiwan|tz:Tanzania|ua:Ukraine|ug:Uganda|um:U.S. Outlying Islands|us:United States|uy:Uruguay|uz:Uzbekistan|va:Vatican City|vc:St. Vincent & Grenadines|vd:Vietnam|ve:Venezuela|vg:British Virgin Islands|vi:U.S. Virgin Islands|vn:Vietnam|vu:Vanuatu|wf:Wallis & Futuna|ws:Samoa|xk:Kosovo|yd:Yemen|ye:Yemen|yt:Mayotte|yu:Serbia|za:South Africa|zm:Zambia|zr:Congo - Kinshasa|zw:Zimbabwe';
+  raw.split('|').forEach(pair => {
+    const i = pair.indexOf(':');
+    const code = pair.slice(0, i), name = pair.slice(i + 1);
+    ALL_COUNTRIES[code] = name;
+    NAME_TO_CODE[name.toLowerCase()] = code;
+  });
   const alias = { 'usa':'us','america':'us','united states of america':'us','uk':'gb','england':'gb','britain':'gb','great britain':'gb','holland':'nl','uae':'ae','emirates':'ae','korea':'kr','vietnam':'vn','iran':'ir','syria':'sy','laos':'la','bolivia':'bo','venezuela':'ve','moldova':'md','tanzania':'tz','brunei':'bn','palestine':'ps','vatican':'va','micronesia':'fm','cape verde':'cv','ivory coast':'ci','swaziland':'sz','macedonia':'mk','czech':'cz','burma':'mm','russia':'ru' };
   for (const k in alias) NAME_TO_CODE[k] = alias[k];
   const dl = $('countryList');
@@ -251,6 +249,7 @@ function setCountry(code) {
 let map, markers = [];
 const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => String(s || '').toUpperCase().replace(/\s+/g, '');
+const timeoutSignal = ms => { try { return AbortSignal.timeout(ms); } catch (e) { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; } };
 
 function initMap(lat, lon) {
   if (!map) { map = L.map('map').setView([lat, lon], 13); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map); }
@@ -287,7 +286,7 @@ async function browserLookup(zip, code) {
   // City/state from Zippopotam - always use this, ignore a wrong City input (e.g. typing a state name)
   let cityName = '', stateAbbr = '', zipLat = null, zipLon = null;
   try {
-    const z = await (await fetch('https://api.zippopotam.us/' + code + '/' + encodeURIComponent(zip), { signal: AbortSignal.timeout(8000) })).json();
+    const z = await (await fetch('https://api.zippopotam.us/' + code + '/' + encodeURIComponent(zip), { signal: timeoutSignal(8000) })).json();
     const p = (z.places && z.places[0]) || {};
     cityName = p['place name'] || ''; stateAbbr = p['state abbreviation'] || '';
     zipLat = parseFloat(p.latitude); zipLon = parseFloat(p.longitude);
@@ -302,7 +301,7 @@ async function browserLookup(zip, code) {
     // Country not in Zippopotam (e.g. Indonesia): find the city from the postal code itself
     try {
       const q = new URLSearchParams({ postalcode: zip, countrycodes: code, format: 'jsonv2', addressdetails: '1', limit: '5' });
-      const raw = await (await fetch('https://nominatim.openstreetmap.org/search?' + q.toString(), { signal: AbortSignal.timeout(8000) })).json();
+      const raw = await (await fetch('https://nominatim.openstreetmap.org/search?' + q.toString(), { signal: timeoutSignal(8000) })).json();
       for (const r of raw) {
         const a = r.address || {};
         cityName = a.city || a.town || a.village || a.municipality || a.county || '';
@@ -316,63 +315,4 @@ async function browserLookup(zip, code) {
   if (!cityName) return { city: '', state: '', places, count: 0, withPhone: 0 };
   const countryName = countryInfo(code).name;
   // UK/Canada list codes are districts (SW1A, M5V) - match postcodes starting with them.
-  const pcMatch = pc => ['gb','ca','nl','ie','br'].includes(code) ? norm(pc).replace(/-/g,'').startsWith(norm(zip).replace(/-/g,'')) : norm(pc).replace(/-/g,'') === norm(zip).replace(/-/g,'');
-  // Nominatim: category searches in the real city, postcode filter
-  const terms = ['restaurant', 'cafe', 'pharmacy', 'bank', 'hotel', 'supermarket', 'school', 'store'];
-  for (const term of terms) {
-    try {
-      const q = new URLSearchParams({ q: term + ' in ' + cityName + ', ' + countryName, format: 'jsonv2', extratags: '1', addressdetails: '1', limit: '50', countrycodes: code });
-      const raw = await (await fetch('https://nominatim.openstreetmap.org/search?' + q.toString(), { signal: AbortSignal.timeout(8000) })).json();
-      for (const r of raw) {
-        const a = r.address || {};
-        if (!pcMatch(a.postcode) || !a.road) continue;
-        const tags = r.extratags || {};
-        add({ name: r.name || '', street: [a.house_number, a.road].filter(Boolean).join(' '), city: a.city || a.town || a.village || cityName, state: a.state_code || a.state || stateAbbr, postcode: a.postcode || zip, phone: tags.phone || tags['contact:phone'] || '', lat: parseFloat(r.lat), lon: parseFloat(r.lon), type: r.type || '' });
-      }
-    } catch (e) {}
-    if (places.length >= 12) break;
-  }
-  // Photon fallback if Nominatim gave almost nothing - bbox from Zippopotam lat/lon
-  if (places.length < 3 && zipLat && zipLon) {
-    const bb = (zipLon - 0.08) + ',' + (zipLat - 0.06) + ',' + (zipLon + 0.08) + ',' + (zipLat + 0.06);
-    for (const term of ['restaurant', 'cafe', 'pharmacy', 'school', 'bank', 'hotel', 'supermarket', 'church', 'library']) {
-      try {
-        const raw = await (await fetch('https://photon.komoot.io/api/?q=' + encodeURIComponent(term) + '&bbox=' + bb + '&limit=20', { signal: AbortSignal.timeout(8000) })).json();
-        for (const f of (raw.features || [])) {
-          const p = f.properties || {}; const coords = f.geometry?.coordinates || [];
-          if (!p.street || !pcMatch(p.postcode)) continue;
-          add({ name: p.name || '', street: [p.housenumber, p.street].filter(Boolean).join(' '), city: p.city || cityName, state: p.state || stateAbbr, postcode: p.postcode || zip, phone: '', lat: coords[1], lon: coords[0], type: p.osm_value || '' });
-        }
-      } catch (e) {}
-      if (places.length >= 12) break;
-    }
-  }
-  places.sort((x, y) => (y.phone ? 1 : 0) - (x.phone ? 1 : 0));
-  places.splice(12);
-  return { city: cityName, state: stateAbbr, places, count: places.length, withPhone: places.filter(p => p.phone).length };
-}
-function validZip(zip, code) {
-  if (code === 'us') return /^\d{5}$/.test(zip);
-  if (code === 'au') return /^\d{4}$/.test(zip);
-  if (code === 'ca') return /^[A-Za-z]\d[A-Za-z](\s?\d[A-Za-z]\d)?$/.test(zip);
-  if (code === 'gb') return /^[A-Za-z]{1,2}\d[A-Za-z\d]?(\s?\d[A-Za-z]{2})?$/.test(zip);
-  return /^[A-Za-z0-9][A-Za-z0-9 -]{2,9}$/.test(zip);
-}
-
-// ZIP code theke desh auto-detect. Ekta ZIP onek deshe thakte pare (jemon 1000),
-// tai ekadhik desh pele candidate button dekhay — ekta te click korlei select + search.
-async function detectCountry(zip) {
-  const z = zip.toUpperCase().trim();
-  // Format diyei nishchit bojha jay emon gulo
-  if (/^[A-Z]\d[A-Z](\s?\d[A-Z]\d)?$/.test(z)) return ['ca'];
-  if (/^\d{3}-\d{4}$/.test(z)) return ['jp'];
-  if (/^\d{5}-\d{3}$/.test(z)) return ['br'];
-  if (/^\d{4}\s?[A-Z]{2}$/.test(z)) return ['nl'];
-  if (/^[A-Z]{1,2}\d[A-Z\d]?(\s?\d[A-Z]{2})?$/.test(z) && /[A-Z]/.test(z)) return ['gb'];
-  try {
-    const q = new URLSearchParams({ postalcode: z, format: 'jsonv2', addressdetails: '1', limit: '20' });
-    const raw = await (await fetch('https://nominatim.openstreetmap.org/search?' + q.toString(), { signal: AbortSignal.timeout(8000) })).json();
-    const found = [];
-    for (const r of raw) {
-      const a = r.address || {};
-      const cc
+  const pcMatch = pc => ['gb','ca','nl','ie','br'].includes(code) ? norm(pc).replace(/-/g,'').starts
