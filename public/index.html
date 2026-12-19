@@ -13,7 +13,10 @@ header h1 { margin: 0; font-size: 23px; }
 header p { margin: 4px 0 0; opacity: .92; font-size: 14px; }
 .search { display: flex; gap: 10px; flex-wrap: wrap; padding: 16px 20px 6px; background: #fff; }
 .search input, .search select { padding: 12px; font-size: 16px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; }
-.search select.country { min-width: 190px; font-weight: 600; }
+.search input.country { min-width: 210px; font-weight: 600; }
+.detect { padding: 0 20px; background: #fff; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.detect .dlabel { font-size: 13px; color: #555; }
+.detect button { padding: 8px 12px; border-radius: 999px; border: 1px solid #ddd6fe; background: #f5f3ff; color: #4c1d95; cursor: pointer; font-size: 13px; font-weight: 600; }
 .search input.zip { width: 180px; text-transform: uppercase; }
 .search input.city { flex: 1; min-width: 160px; }
 .search button { padding: 12px 22px; font-size: 16px; background: #6d28d9; color: #fff; border: 0; border-radius: 8px; cursor: pointer; font-weight: 600; }
@@ -53,32 +56,12 @@ a.maps { color: #6d28d9; }
 <body>
 <header>
   <h1>ZIP Address Generator</h1>
-  <p>Country select koro, ZIP list theke ZIP beche nao — real public address + phone number ashbe, side by side map er sathe.</p>
+  <p>Country search koro ba shudhu ZIP code dao — desh auto select hobe. Real public address + phone number ashbe, side by side map er sathe.</p>
 </header>
 <div class="search">
-  <select class="country" id="country">
-    <option value="us">🇺🇸 United States</option>
-    <option value="gb">🇬🇧 United Kingdom</option>
-    <option value="ca">🇨🇦 Canada</option>
-    <option value="au">🇦🇺 Australia</option>
-    <option value="de">🇩🇪 Germany</option>
-    <option value="fr">🇫🇷 France</option>
-    <option value="es">🇪🇸 Spain</option>
-    <option value="it">🇮🇹 Italy</option>
-    <option value="nl">🇳🇱 Netherlands</option>
-    <option value="ie">🇮🇪 Ireland</option>
-    <option value="nz">🇳🇿 New Zealand</option>
-    <option value="in">🇮🇳 India</option>
-    <option value="pk">🇵🇰 Pakistan</option>
-    <option value="bd">🇧🇩 Bangladesh</option>
-    <option value="jp">🇯🇵 Japan</option>
-    <option value="br">🇧🇷 Brazil</option>
-    <option value="mx">🇲🇽 Mexico</option>
-    <option value="za">🇿🇦 South Africa</option>
-    <option value="ph">🇵🇭 Philippines</option>
-    <option value="my">🇲🇾 Malaysia</option>
-  </select>
-  <input class="zip" id="zip" placeholder="ZIP code" value="28081" maxlength="8">
+  <input class="country" id="country" list="countryList" placeholder="Country search koro (e.g. Indonesia)" autocomplete="off">
+  <datalist id="countryList"></datalist>
+  <input class="zip" id="zip" placeholder="ZIP code" value="28081" maxlength="10">
   <input class="city" id="city" placeholder="City (optional)">
   <button id="go">Search Maps</button>
 </div>
@@ -86,6 +69,7 @@ a.maps { color: #6d28d9; }
   <div class="label" id="ziplistLabel">ZIP code list — ekta te click korlei address + phone ashbe:</div>
   <div class="ziplist" id="ziplist"></div>
 </div>
+<div class="detect" id="detect"></div>
 <div class="query" id="query"></div>
 <div class="status" id="status"></div>
 <div class="grid">
@@ -216,10 +200,55 @@ const COUNTRIES = {
     ['50000','Kuala Lumpur'],['10000','George Town, Penang'],['80000','Johor Bahru'],
     ['40100','Shah Alam'],['30000','Ipoh'],['75000','Melaka'],
     ['88000','Kota Kinabalu'],['93000','Kuching']
+  ]},
+  id: { name: 'Indonesia', placeholder: 'Kode pos (5 digit)', zips: [
+    ['10110','Jakarta'],['60174','Surabaya'],['40115','Bandung'],['20111','Medan'],
+    ['50131','Semarang'],['90111','Makassar'],['30111','Palembang'],['55111','Yogyakarta'],
+    ['80114','Denpasar'],['29432','Batam'],['16111','Bogor'],['15111','Tangerang']
+  ]},
+  th: { name: 'Thailand', placeholder: 'Postal code (5 digit)', zips: [
+    ['10200','Bangkok'],['50200','Chiang Mai'],['40000','Khon Kaen'],['30000','Nakhon Ratchasima'],
+    ['83000','Phuket'],['20000','Chon Buri'],['90000','Hat Yai'],['13000','Pathum Thani']
   ]}
 };
-let map, markers = [];
+
 const $ = id => document.getElementById(id);
+// ---- All countries: searchable by name; curated ZIP lists above, others manual ZIP ----
+let currentCountry = 'us';
+const ALL_COUNTRIES = {};   // code -> name
+const NAME_TO_CODE = {};    // lowercase name -> code
+(function buildCountries() {
+  const dn = new Intl.DisplayNames(['en'], { type: 'region' });
+  const skip = new Set(['EU','UN','UK','QO','XA','XB','ZZ']);
+  for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) {
+    const code = String.fromCharCode(a, b);
+    if (skip.has(code)) continue;
+    let name = '';
+    try { name = dn.of(code); } catch (e) {}
+    if (!name || name === code || name === 'Unknown Region') continue;
+    ALL_COUNTRIES[code.toLowerCase()] = name;
+    NAME_TO_CODE[name.toLowerCase()] = code.toLowerCase();
+  }
+  const alias = { 'usa':'us','america':'us','united states of america':'us','uk':'gb','england':'gb','britain':'gb','great britain':'gb','holland':'nl','uae':'ae','emirates':'ae','korea':'kr','vietnam':'vn','iran':'ir','syria':'sy','laos':'la','bolivia':'bo','venezuela':'ve','moldova':'md','tanzania':'tz','brunei':'bn','palestine':'ps','vatican':'va','micronesia':'fm','cape verde':'cv','ivory coast':'ci','swaziland':'sz','macedonia':'mk','czech':'cz','burma':'mm','russia':'ru' };
+  for (const k in alias) NAME_TO_CODE[k] = alias[k];
+  const dl = $('countryList');
+  Object.keys(ALL_COUNTRIES).sort((x, y) => ALL_COUNTRIES[x].localeCompare(ALL_COUNTRIES[y])).forEach(code => {
+    const o = document.createElement('option');
+    o.value = ALL_COUNTRIES[code];
+    dl.appendChild(o);
+  });
+})();
+const flagOf = code => code.length === 2 ? String.fromCodePoint(...[...code.toUpperCase()].map(c => 127397 + c.charCodeAt(0))) : '';
+function countryInfo(code) {
+  return COUNTRIES[code] || { name: ALL_COUNTRIES[code] || code.toUpperCase(), placeholder: 'ZIP / postal code', zips: [] };
+}
+function setCountry(code) {
+  currentCountry = code;
+  $('country').value = flagOf(code) + ' ' + countryInfo(code).name;
+  renderZipList();
+}
+
+let map, markers = [];
 const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => String(s || '').toUpperCase().replace(/\s+/g, '');
 
@@ -231,9 +260,11 @@ function copy(text, btn) {
   navigator.clipboard.writeText(text).then(() => { const o = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => btn.textContent = o, 1200); });
 }
 function renderZipList() {
-  const code = $('country').value, c = COUNTRIES[code];
+  const code = currentCountry, c = countryInfo(code);
   $('zip').placeholder = c.placeholder;
-  $('ziplistLabel').textContent = c.name + ' ZIP code list — ekta te click korlei address + phone ashbe:';
+  $('ziplistLabel').textContent = c.zips.length
+    ? c.name + ' ZIP code list — ekta te click korlei address + phone ashbe:'
+    : c.name + ' select hoyeche — ei desher ZIP/postal code type kore Search dao:';
   const wrap = $('ziplist'); wrap.innerHTML = '';
   c.zips.forEach(([zip, city]) => {
     const b = document.createElement('button');
@@ -261,8 +292,29 @@ async function browserLookup(zip, code) {
     cityName = p['place name'] || ''; stateAbbr = p['state abbreviation'] || '';
     zipLat = parseFloat(p.latitude); zipLon = parseFloat(p.longitude);
   } catch (e) {}
+  // Zippopotam sometimes returns a post-office name ("Manila Central Post Office",
+  // "Dhaka GPO") - Nominatim finds nothing for that. Prefer the chip's city label
+  // when this ZIP is in the list, else strip the post-office words.
+  const chip = (countryInfo(code).zips || []).find(([z]) => norm(z) === norm(zip));
+  if (chip) cityName = chip[1].split(',')[0].trim();
+  else cityName = cityName.replace(/\s+(Central Post Office|Post Office|G\.?P\.?O\.?)$/i, '').trim();
+  if (!cityName) {
+    // Country not in Zippopotam (e.g. Indonesia): find the city from the postal code itself
+    try {
+      const q = new URLSearchParams({ postalcode: zip, countrycodes: code, format: 'jsonv2', addressdetails: '1', limit: '5' });
+      const raw = await (await fetch('https://nominatim.openstreetmap.org/search?' + q.toString(), { signal: AbortSignal.timeout(8000) })).json();
+      for (const r of raw) {
+        const a = r.address || {};
+        cityName = a.city || a.town || a.village || a.municipality || a.county || '';
+        stateAbbr = stateAbbr || a.state || '';
+        if (!zipLat) { zipLat = parseFloat(r.lat); zipLon = parseFloat(r.lon); }
+        if (cityName) break;
+      }
+    } catch (e) {}
+  }
+  if (!cityName && $('city').value.trim()) cityName = $('city').value.trim();
   if (!cityName) return { city: '', state: '', places, count: 0, withPhone: 0 };
-  const countryName = COUNTRIES[code].name;
+  const countryName = countryInfo(code).name;
   // UK/Canada list codes are districts (SW1A, M5V) - match postcodes starting with them.
   const pcMatch = pc => ['gb','ca','nl','ie','br'].includes(code) ? norm(pc).replace(/-/g,'').startsWith(norm(zip).replace(/-/g,'')) : norm(pc).replace(/-/g,'') === norm(zip).replace(/-/g,'');
   // Nominatim: category searches in the real city, postcode filter
@@ -306,84 +358,21 @@ function validZip(zip, code) {
   if (code === 'gb') return /^[A-Za-z]{1,2}\d[A-Za-z\d]?(\s?\d[A-Za-z]{2})?$/.test(zip);
   return /^[A-Za-z0-9][A-Za-z0-9 -]{2,9}$/.test(zip);
 }
-async function search() {
-  const code = $('country').value;
-  const zip = $('zip').value.trim().toUpperCase();
-  const status = $('status'), list = $('list');
-  if (!validZip(zip, code)) { status.textContent = COUNTRIES[code].name + ' er thik ZIP/postal code dao, ba list theke ekta beche nao.'; return; }
-  renderZipList();
-  $('query').innerHTML = 'Maps query: ' + esc(zip) + ' ' + esc(COUNTRIES[code].name) + ' &nbsp;·&nbsp; <a class="maps" target="_blank" href="https://www.google.com/maps/search/' + encodeURIComponent(zip + ' ' + COUNTRIES[code].name) + '">Open in Google Maps</a>';
-  status.textContent = 'Searching...';
-  list.innerHTML = '';
+
+// ZIP code theke desh auto-detect. Ekta ZIP onek deshe thakte pare (jemon 1000),
+// tai ekadhik desh pele candidate button dekhay — ekta te click korlei select + search.
+async function detectCountry(zip) {
+  const z = zip.toUpperCase().trim();
+  // Format diyei nishchit bojha jay emon gulo
+  if (/^[A-Z]\d[A-Z](\s?\d[A-Z]\d)?$/.test(z)) return ['ca'];
+  if (/^\d{3}-\d{4}$/.test(z)) return ['jp'];
+  if (/^\d{5}-\d{3}$/.test(z)) return ['br'];
+  if (/^\d{4}\s?[A-Z]{2}$/.test(z)) return ['nl'];
+  if (/^[A-Z]{1,2}\d[A-Z\d]?(\s?\d[A-Z]{2})?$/.test(z) && /[A-Z]/.test(z)) return ['gb'];
   try {
-    let data = await browserLookup(zip, code);
-    if (!data.places.length && code === 'us') {
-      const res = await fetch('/api/lookup?zip=' + zip);
-      if (res.ok) { const d = await res.json(); if (d.places && d.places.length) data = d; }
-    }
-    status.textContent = data.count + ' addresses found in ' + (data.city || '') + ', ' + (data.state || '') + ' ' + zip + ' — ' + data.withPhone + ' with phone';
-    if (!data.places.length) { status.textContent += ' — kono public place pawa jayni, list theke onno ZIP try koro ba Google Maps link e dekho.'; return; }
-    const first = data.places[0];
-    initMap(first.lat, first.lon);
-    markers.forEach(m => m.remove()); markers = [];
-    const bounds = [];
-    data.places.forEach((p, i) => {
-      const m = L.marker([p.lat, p.lon]).addTo(map).bindPopup('<b>' + esc(p.name) + '</b><br>' + esc(p.address) + (p.phone ? '<br>' + esc(p.phone) : ''));
-      markers.push(m); bounds.push([p.lat, p.lon]);
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.innerHTML = '<h3>' + (i + 1) + '. ' + esc(p.name) + '</h3><div class="addr">' + esc(p.address) + '</div>' + (p.phone ? '<div class="phone">📞 ' + esc(p.phone) + '</div>' : '<div class="addr">Phone public data te pawa jayni.</div>');
-      const btns = document.createElement('div'); btns.className = 'btns';
-      const b1 = document.createElement('button'); b1.textContent = 'Copy address'; b1.onclick = () => copy(p.address, b1);
-      btns.appendChild(b1);
-      if (p.phone) {
-        const b2 = document.createElement('button'); b2.textContent = 'Copy phone'; b2.className = 'green'; b2.onclick = () => copy(p.phone, b2);
-        const b3 = document.createElement('button'); b3.textContent = 'Copy address + phone'; b3.onclick = () => copy(p.address + ' | ' + p.phone, b3);
-        btns.appendChild(b2); btns.appendChild(b3);
-      }
-      card.appendChild(btns);
-      list.appendChild(card);
-    });
-    map.fitBounds(bounds, { padding: [20, 20] });
-  } catch (e) {
-    status.textContent = 'Network e problem holo, address ana gelo na. Abar try koro.';
-  }
-}
-$('go').onclick = search;
-$('zip').addEventListener('keydown', e => { if (e.key === 'Enter') search(); });
-$('country').addEventListener('change', () => {
-  const first = COUNTRIES[$('country').value].zips[0][0];
-  $('zip').value = first; $('city').value = '';
-  renderZipList(); search();
-});
-
-// ---- Password Generator (runs only in your browser) ----
-function genPassword() {
-  const sets = [];
-  if ($('pwUpper').checked) sets.push('ABCDEFGHJKLMNPQRSTUVWXYZ');
-  if ($('pwLower').checked) sets.push('abcdefghijkmnpqrstuvwxyz');
-  if ($('pwNum').checked) sets.push('23456789');
-  if ($('pwSym').checked) sets.push('!@#$%^&*()-_=+');
-  const len = parseInt($('pwLen').value, 10);
-  $('pwLenLabel').textContent = len;
-  if (!sets.length) { $('pwStrength').textContent = 'Kom pokkhe ekta option select koro.'; return; }
-  const all = sets.join('');
-  const rand = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
-  let pw = sets.map(s => s[rand(s.length)]).join('');
-  while (pw.length < len) pw += all[rand(all.length)];
-  pw = pw.split('').sort(() => rand(3) - 1).join('').slice(0, len);
-  $('pwOut').value = pw;
-  const score = (len >= 16 ? 2 : len >= 12 ? 1 : 0) + sets.length;
-  $('pwStrength').textContent = 'Strength: ' + (score >= 5 ? 'Strong 💪' : score >= 3 ? 'Medium' : 'Weak — length baraw');
-  $('pwStrength').style.color = score >= 5 ? '#065f46' : score >= 3 ? '#92400e' : '#991b1b';
-}
-$('pwGen').onclick = genPassword;
-$('pwCopy').onclick = e => { if ($('pwOut').value) copy($('pwOut').value, e.target); };
-['pwLen','pwUpper','pwLower','pwNum','pwSym'].forEach(id => $(id).addEventListener('input', genPassword));
-
-renderZipList();
-genPassword();
-search();
-</script>
-</body>
-</html>
+    const q = new URLSearchParams({ postalcode: z, format: 'jsonv2', addressdetails: '1', limit: '20' });
+    const raw = await (await fetch('https://nominatim.openstreetmap.org/search?' + q.toString(), { signal: AbortSignal.timeout(8000) })).json();
+    const found = [];
+    for (const r of raw) {
+      const a = r.address || {};
+      const cc
